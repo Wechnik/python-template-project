@@ -1,0 +1,58 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: python-template-project-db
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: python_template_project
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - app-network
+
+  api:
+    profiles:
+      - api
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: python-template-project-api
+    environment:
+      APP_NAME: python-template-project
+      APP_VERSION: 0.1.0
+      APP_ADDRESS: 0.0.0.0
+      APP_PORT: 8080
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_USER: postgres
+      DB_PASSWORD: postgres
+      DB_NAME: python_template_project
+      AUTH_PRIVATE_KEY: secret_key
+      AUTH_PUBLIC_KEY: secret_key
+      AUTH_ALGORITHM: HS256
+      LOGGING_LEVEL: INFO
+      LOGGING_RENDER_JSON_LOGS: "false"
+    ports:
+      - "8080:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - app-network
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+
+networks:
+  app-network:
+    driver: bridge
+
